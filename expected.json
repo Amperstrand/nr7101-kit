@@ -1,0 +1,34 @@
+{
+  "kit": "conwrt flash-host binary for NR7101 provisioning (aarch64-musl)",
+  "binary": {
+    "name": "conwrt-aarch64-musl",
+    "sha256": "246c106d613a92051d44ee7fdc5bee5837b949c08e7a94560ac9aa1d94bdf0ea",
+    "source_repo": "https://github.com/Amperstrand/conwrt",
+    "source_note": "built from conwrt master with the merged #846 (LAN-role election) and #850/#847 (RAS gates) lineage",
+    "runs_on": "any aarch64 musl OpenWrt (verified on GL.iNet MT3000; qemu-aarch64 smoke-tested)"
+  },
+  "flash_timings": {
+    "sender_loop_seconds": 76,
+    "sender_total_minutes": 19,
+    "mandatory_soak_minutes": 10,
+    "kernel_boot_after_cycle_seconds": [32, 56],
+    "stage1_ssh_after_first_frames_seconds": 0.5,
+    "network_stable_seconds": 67,
+    "sysupgrade_to_stage2_minutes": 6,
+    "total_conservative_minutes": 30
+  },
+  "success_signals": {
+    "done": "ICMP to 192.168.1.1 (or the elected/baked address) answers; the first frames of a booting kernel are IPv6 DAD/MLD",
+    "sender_alive": "one loop line per ~76s; NO feedback per chunk is normal — the bootloader emits nothing in its listen window",
+    "kernel_booting": "PoE draw wobbles +/-0.5-0.9W; ~2Hz red LED; signal-bar cycling = modem scanning (kernel ALIVE)",
+    "booted": "steady amber LED"
+  },
+  "failure_signals": {
+    "flash_loop": "1s LED color-cycle or many link flaps — STOP all senders immediately",
+    "wedge_class": "never power-cycle inside the write window (sender start + 19min + 10min soak)"
+  },
+  "gates": {
+    "no_allow_raw": "a genuine 25.12.6 initramfs passes the RAS gates with --expect-model 7101 and NO --allow-raw; a tar/sysupgrade container or wrong-model image is refused BEFORE any multicast",
+    "flash_mutex": "verify no sender is already running (pgrep + 10s tcpdump 'udp port 5631' = 0 packets) before starting one"
+  }
+}
